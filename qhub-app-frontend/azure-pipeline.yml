@@ -1,0 +1,77 @@
+trigger:
+  - none
+
+resources:
+  - repo: self
+
+variables:
+  - name: vmImageName
+    value: 'ubuntu-latest'
+
+stages:
+  - stage: Build
+    displayName: Build
+    jobs:
+      - job: Build
+        displayName: Build
+        pool:
+          vmImage: $(vmImageName)
+        steps:
+          - task: NodeTool@0
+            displayName: 'Use Node 22.x'
+            inputs:
+              versionSpec: 22.x
+
+          - script: |
+              npm install
+              npm run build
+            displayName: 'Install dependencies & build'
+
+          - task: ArchiveFiles@2
+            displayName: 'Archive $(Build.SourcesDirectory)/dist'
+            inputs:
+              rootFolderOrFile: '$(Build.SourcesDirectory)/dist'
+              includeRootFolder: false
+              archiveFile: '$(Build.ArtifactStagingDirectory)/Qhub-Web.zip'
+
+          - task: PublishBuildArtifacts@1
+            displayName: 'Publish Artifact: drop'
+            inputs:
+              ArtifactName: 'drop'
+
+  - stage: POC
+    displayName: POC
+    dependsOn: Build
+    jobs:
+      - deployment: POC_WEB
+        displayName: Deploy to POC_WEB
+        pool:
+          vmImage: 'ubuntu-latest'
+#        variables:
+#          - group: UAT-WEB
+        environment: 'DEV'
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - task: AzureWebApp@1
+                  inputs:
+                    azureSubscription: 'DHFN-DevOps-Connection-NonProd'
+                    appType: 'webApp'             # or 'webApp' (Windows) if Windows plan
+                    appName: 'poc-qhub-web'
+                    package: '$(Pipeline.Workspace)/drop/Qhub-Web.zip'
+                  displayName: 'Deploy Azure Web App'
+
+#                - task: AzureRmWebAppDeployment@4
+#                  displayName: 'Azure App Service Deploy: POC-QHub-WEB'
+##                  inputs:
+#                    azureSubscription: "DHFN-DevOps-Connection-NonProd"
+#                    appType: webApp
+#                    WebAppName: 'poc-qhub-web'
+#                    deployToSlotOrASE: true
+#                    ResourceGroupName: 'poc-qhub-rg'
+#                    SlotName: uat
+#                    packageForLinux: '$(Pipeline.Workspace)/drop/Qhub-Web.zip'
+#                    enableCustomDeployment: true
+#                    DeploymentType: zipDeploy
+#                    JSONFiles: assets/appsettings.json

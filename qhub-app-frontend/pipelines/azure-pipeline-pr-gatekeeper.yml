@@ -1,0 +1,24 @@
+name: $(SourceBranchName)_$(Date:yyyy-MM-dd).$(Rev:r)
+
+trigger: none
+
+resources:
+  repositories:
+    - repository: common-devsecops-templates
+      type: git
+      name: DHFN/common-devsecops-templates
+      ref: refs/heads/main
+
+stages:
+  - stage: PR
+    displayName: Pull Request
+    jobs:
+      - template: templates/template-security-scan.yml@common-devsecops-templates
+        parameters:
+          vmImageName: ubuntu-latest
+          RepoName: qhub-app-frontend
+          BlackduckProjectName: QHUB.qhub-app-frontend
+          BlackduckProjectVersion: vm-codebase
+          PolarisAppName: DHFN
+          PolarisProjectName: QHUB.qhub-app-frontend
+          PolarisBranchName: vm-codebase
