@@ -1,0 +1,33 @@
+name: $(SourceBranchName)_$(Date:yyyy-MM-dd).$(Rev:r)
+
+trigger: none
+
+resources:
+  repositories:
+    - repository: common-devsecops-templates
+      type: git
+      name: DHFN/common-devsecops-templates
+      ref: refs/heads/main
+
+schedules:
+  - cron: "40 20 * * 6"   # Sunday 01:00 AM IST
+    displayName: Weekly Sunday 2:10 AM IST Security Scan
+    branches:
+      include:
+        - master
+#        - main
+    always: true
+    
+stages:
+  - stage: Weekly_Security_Check
+    displayName: Weekly Security Check
+    jobs:
+      - template: templates/template-security-scan.yml@common-devsecops-templates
+        parameters:
+          vmImageName: ubuntu-latest
+          RepoName: qhub-app-backend
+          BlackduckProjectName: QHUB.qhub-app-backend
+          BlackduckProjectVersion: vm-codebase
+          PolarisAppName: DHFN
+          PolarisProjectName: QHUB.qhub-app-backend
+          PolarisBranchName: vm-codebase
